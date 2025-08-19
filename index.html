@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Alien Blaster</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+  background: url('pin.jpg.jpg') no-repeat center center fixed;
+  background-size: cover;
+  font-family: 'Orbitron', sans-serif;
+  overflow: hidden;
+  color: #fff;
+}
+
+
+    #gameArea {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      border: 4px solid #00ffff;
+      box-shadow: 0 0 40px #00f7ff, inset 0 0 20px #00f7ff;
+      border-radius: 20px;
+    }
+
+    #player {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70px;
+      height: 70px;
+      background: url('car.jpg.jpg') no-repeat center/cover;
+      filter: drop-shadow(0 0 20px yellow);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.1); }
+    }
+
+    .laser {
+      position: absolute;
+      width: 4px;
+      height: 20px;
+      background: linear-gradient(to top, #ff4d00, #ffa500);
+      box-shadow: 0 0 12px red, 0 0 20px orange;
+      border-radius: 2px;
+      animation: flicker 0.1s infinite;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .alien {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: url('https://i.imgur.com/ZkL1MNd.png') no-repeat center/cover;
+      filter: drop-shadow(0 0 12px #00ff00);
+      animation: float 2s infinite alternate ease-in-out;
+    }
+
+    @keyframes float {
+      from { transform: translateY(0); }
+      to { transform: translateY(4px); }
+    }
+
+    .explosion {
+      position: absolute;
+      width: 45px;
+      height: 45px;
+      background: url('https://i.imgur.com/Z5sOQ8b.gif') no-repeat center/cover;
+      pointer-events: none;
+      animation: fadeOut 0.4s ease-out forwards;
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        transform: scale(1.8);
+      }
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 30px;
+      font-size: 24px;
+      color: #00f7ff;
+      text-shadow: 0 0 10px #00f7ff, 0 0 20px #00ffff;
+      font-weight: bold;
+    }
+
+    #title {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-size: 24px;
+      color: #ff00ff;
+      text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff;
+      font-weight: bold;
+    }
+
+    #gameTitle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      color: #ffffff;
+      text-shadow: 0 0 20px #0ff, 0 0 40px #f0f, 0 0 60px #fff;
+      pointer-events: none;
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="gameArea">
+  <div id="player"></div>
+  <div id="score">Score: 0</div>
+  <div id="title">ALIEN BLASTER</div>
+</div>
+
+<audio id="shootSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
+<audio id="explosionSound" src="https://www.soundjay.com/explosion/sounds/explosion-01.mp3"></audio>
+<audio id="bgMusic" src="https://www.bensound.com/bensound-music/bensound-epic.mp3" loop autoplay></audio>
+
+<script>
+  const gameArea = document.getElementById('gameArea');
+  const player = document.getElementById('player');
+  const scoreDisplay = document.getElementById('score');
+  const shootSound = document.getElementById('shootSound');
+  const explosionSound = document.getElementById('explosionSound');
+  let score = 0;
+
+  let playerX = window.innerWidth / 2 - 35;
+  player.style.left = playerX + 'px';
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && playerX > 0) {
+      playerX -= 25;
+    } else if (e.key === 'ArrowRight' && playerX < window.innerWidth - 70) {
+      playerX += 25;
+    } else if (e.key === ' ') {
+      fireLaser();
+    }
+    player.style.left = playerX + 'px';
+  });
+
+  document.addEventListener('click', fireLaser);
+
+  function fireLaser() {
+    const laser = document.createElement('div');
+    laser.classList.add('laser');
+    laser.style.left = (playerX + 33) + 'px';
+    laser.style.bottom = '90px';
+    gameArea.appendChild(laser);
+    shootSound.currentTime = 0;
+    shootSound.play();
+
+    let interval = setInterval(() => {
+      let bottom = parseInt(laser.style.bottom);
+      laser.style.bottom = (bottom + 15) + 'px';
+
+      if (bottom > window.innerHeight) {
+        clearInterval(interval);
+        laser.remove();
+      }
+
+      document.querySelectorAll('.alien').forEach(alien => {
+        let alienRect = alien.getBoundingClientRect();
+        let laserRect = laser.getBoundingClientRect();
+
+        if (
+          laserRect.left < alienRect.right &&
+          laserRect.right > alienRect.left &&
+          laserRect.top < alienRect.bottom &&
+          laserRect.bottom > alienRect.top
+        ) {
+          createExplosion(alien.offsetLeft, alien.offsetTop);
+          alien.remove();
+          laser.remove();
+          clearInterval(interval);
+          score++;
+          scoreDisplay.textContent = "Score: " + score;
+        }
+      });
+    }, 20);
+  }
+
+  function createExplosion(x, y) {
+    const boom = document.createElement('div');
+    boom.classList.add('explosion');
+    boom.style.left = x + 'px';
+    boom.style.top = y + 'px';
+    gameArea.appendChild(boom);
+    explosionSound.currentTime = 0;
+    explosionSound.play();
+    setTimeout(() => boom.remove(), 400);
+  }
+
+  function spawnAlien() {
+    const alien = document.createElement('div');
+    alien.classList.add('alien');
+    alien.style.left = Math.random() * (window.innerWidth - 40) + 'px';
+    alien.style.top = '0px';
+    gameArea.appendChild(alien);
+
+    let fallInterval = setInterval(() => {
+      let top = parseInt(alien.style.top);
+      alien.style.top = (top + 2) + 'px';
+
+      if (top > window.innerHeight) {
+        clearInterval(fallInterval);
+        alien.remove();
+      }
+    }, 30);
+  }
+
+  setInterval(spawnAlien, 800);
+</script>
+
+</body>
+</html>
